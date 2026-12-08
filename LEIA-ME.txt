@@ -1,0 +1,23 @@
+CALENDÁRIO DE TURNOS — projeto Android
+
+O que inclui:
+- Ciclo automático Dia, Dia, Tarde, Noite, Folga, Folga.
+- Referência: 4 de dezembro de 2026 = primeira Folga após a Noite.
+- Navegação entre meses.
+- Cores por turno.
+- Toque num dia para definir Dia, Tarde, Noite, Folga ou voltar ao ciclo automático.
+- As alterações manuais ficam guardadas no telemóvel.
+
+COMO GERAR O APK NO WINDOWS
+1. Instala o Android Studio: https://developer.android.com/studio
+2. Extrai este ZIP para uma pasta, por exemplo Documentos\CalendarioDeTurnos.
+3. Abre o Android Studio e escolhe "Open" (Abrir), selecionando a pasta CalendarioDeTurnos.
+4. Aguarda a sincronização e aceita instalar os componentes/SDK que o Android Studio pedir.
+5. No menu: Build > Build Bundle(s) / APK(s) > Build APK(s).
+6. No fim, clica em "locate" na notificação. O APK ficará normalmente em:
+   app\build\outputs\apk\debug\app-debug.apk
+7. Envia o APK para o telemóvel e instala-o. Poderá ser necessário permitir instalação desta origem.
+
+NOTA
+Este ambiente não tem Android SDK/Gradle instalado, por isso este ficheiro é o projeto-fonte,
+não um APK já compilado. O APK só existe depois do passo 5.
