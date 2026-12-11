@@ -17,11 +17,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Dar permissao ao Gradle
+        run: chmod +x gradlew
+
       - name: Compilar APK
-        working-directory: .
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
+        run: ./gradlew assembleDebug
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
