@@ -1,5 +1,3 @@
-Java
-
 package pt.calendariodeturnos;
 
 import android.app.*;
@@ -18,8 +16,8 @@ public class MainActivity extends Activity {
 
     private Calendar shown = Calendar.getInstance();
 
-    private LinearLayout root, calendarGrid, legend, calendarCard;
-    private TextView monthTitle, selectedInfo, dailyPanel;
+    private LinearLayout root, calendarGrid, calendarCard;
+    private TextView monthTitle, dailyPanel;
     private Button toggleButton;
 
     private boolean dailyMode = false;
@@ -35,22 +33,24 @@ public class MainActivity extends Activity {
         0xFF9BC5E8,0xFFB7DDB8,0xFFB7DDB8
     };
 
-    private final int[] labelColors = {
-        0xFFFFD66B,0xFFFFB36B,0xFF9BC5E8,0xFFB7DDB8
-    };
-
     private final LocalDate anchor = LocalDate.of(2026,12,4);
     private LocalDate selected = LocalDate.now();
+
+    private int dp(float value) {
+        return (int)(value * getResources()
+            .getDisplayMetrics().density + 0.5f);
+    }
 
     @Override
     public void onCreate(Bundle b) {
         super.onCreate(b);
 
         for (String k : getPreferences(0).getAll().keySet()) {
-            overrides.put(k, getPreferences(0).getInt(k, -1));
+            overrides.put(k, getPreferences(0).getInt(k,-1));
         }
 
-        shown.set(2026, Calendar.DECEMBER, 1);
+        shown.set(2026,Calendar.DECEMBER,1);
+
         build();
     }
 
@@ -61,7 +61,9 @@ public class MainActivity extends Activity {
             return overrides.get(key);
         }
 
-        long delta = java.time.temporal.ChronoUnit.DAYS.between(anchor,d);
+        long delta = java.time.temporal.ChronoUnit.DAYS
+            .between(anchor,d);
+
         return Math.floorMod((int)delta,6);
     }
 
@@ -72,25 +74,26 @@ public class MainActivity extends Activity {
     private int shiftColor(LocalDate d) {
         int i = shiftIndex(d);
 
-        if (i==0 || i==1) return colors[0];
+        if (i<=1) return colors[0];
         if (i==2) return colors[2];
         if (i==3) return colors[3];
 
         return colors[4];
     }
 
-    private GradientDrawable bg(int color, int radius) {
+    private GradientDrawable bg(int color,int radius) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(color);
-        g.setCornerRadius(radius);
+        g.setCornerRadius(dp(radius));
         return g;
     }
 
-    private TextView text(String s, int size, int color, boolean bold) {
+    private TextView text(String s,int size,int color, boolean bold) {
         TextView t = new TextView(this);
         t.setText(s);
         t.setTextSize(size);
         t.setTextColor(color);
+        t.setIncludeFontPadding(false);
 
         if (bold) {
             t.setTypeface(null,Typeface.BOLD);
@@ -100,50 +103,61 @@ public class MainActivity extends Activity {
     }
 
     private void build() {
-
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(18,18,18,22);
+        root.setPadding(dp(14),dp(14),dp(14),dp(20));
         root.setBackgroundColor(0xFFF5F7F8);
 
         scroll.addView(root);
         setContentView(scroll);
 
+        // Título
         TextView title = text(
-            "Calendário de Turnos",24,0xFF173B50,true
+            "Calendário de Turnos",
+            24,0xFF173B50,true
         );
         title.setGravity(Gravity.CENTER);
+        title.setPadding(0,dp(8),0,dp(16));
         root.addView(title);
 
-        TextView subtitle = text(
-            "Ciclo: Dia · Dia · Tarde · Noite · Folga · Folga",
-            13,0xFF52636D,false
+        // Mês numa linha própria
+        monthTitle = text(
+            "",21,0xFF173B50,true
         );
-        subtitle.setGravity(Gravity.CENTER);
-        subtitle.setPadding(0,6,0,18);
-        root.addView(subtitle);
+        monthTitle.setGravity(Gravity.CENTER);
+        monthTitle.setPadding(0,dp(12),0,dp(14));
+        root.addView(monthTitle);
 
         // Navegação
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
-        nav.setPadding(0,8,0,12);
+        nav.setOrientation(LinearLayout.HORIZONTAL);
+
+        LinearLayout.LayoutParams navParams =
+            new LinearLayout.LayoutParams(-1, -2);
+        navParams.setMargins(0, 0, 0, dp(14));
 
         Button prev = new Button(this);
         prev.setText("‹");
+        prev.setTextSize(25);
+        prev.setAllCaps(false);
 
         Button next = new Button(this);
         next.setText("›");
+        next.setTextSize(25);
+        next.setAllCaps(false);
 
-        monthTitle = text("",19,0xFF173B50,true);
-        monthTitle.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams btnParams =
+            new LinearLayout.LayoutParams(dp(65), dp(52));
+        btnParams.setMargins(dp(8), 0, dp(8), 0);
 
-        nav.addView(prev,new LinearLayout.LayoutParams(58,52));
-        nav.addView(monthTitle,new LinearLayout.LayoutParams(0,52,1));
-        nav.addView(next,new LinearLayout.LayoutParams(58,52));
+        nav.addView(prev, btnParams);
+        nav.addView(next, btnParams);
 
-        root.addView(nav);
+        root.addView(nav, navParams);
 
         prev.setOnClickListener(v -> {
             if (dailyMode) {
@@ -165,71 +179,60 @@ public class MainActivity extends Activity {
             render();
         });
 
-        // Botão para alternar entre mensal e diário
+        // Alternar mensal / diário
         toggleButton = new Button(this);
-        root.addView(toggleButton);
+        toggleButton.setAllCaps(false);
+
+        LinearLayout.LayoutParams toggleParams =
+            new LinearLayout.LayoutParams(-1,dp(50));
+        toggleParams.setMargins(0,dp(6),0,dp(24));
+
+        root.addView(toggleButton,toggleParams);
 
         toggleButton.setOnClickListener(v -> {
             dailyMode = !dailyMode;
             render();
         });
 
-        // Informação do dia selecionado, agora acima do calendário
-        selectedInfo = text("",17,0xFF173B50,true);
-        selectedInfo.setPadding(4,18,4,14);
-        selectedInfo.setGravity(Gravity.CENTER);
-        root.addView(selectedInfo);
-
         // Calendário mensal
         calendarCard = new LinearLayout(this);
         calendarCard.setOrientation(LinearLayout.VERTICAL);
-        calendarCard.setPadding(8,10,8,10);
-        calendarCard.setBackground(bg(Color.WHITE,22));
+        calendarCard.setPadding(dp(8),dp(14),dp(8),dp(14));
+        calendarCard.setBackground(bg(Color.WHITE,18));
+
         root.addView(calendarCard);
 
-        String[] days = {"Seg","Ter","Qua","Qui","Sex","Sáb","Dom"};
+        String[] days = {
+            "Seg","Ter","Qua","Qui","Sex","Sáb","Dom"
+        };
 
         LinearLayout week = new LinearLayout(this);
+        LinearLayout.LayoutParams weekParams =
+            new LinearLayout.LayoutParams(-1, -2);
+        weekParams.setMargins(0, 0, 0, dp(12));
 
         for (String d : days) {
-            TextView tv = text(d,12,0xFF667780,true);
+            TextView tv = text(d,12,0xFF52636D,true);
             tv.setGravity(Gravity.CENTER);
-            week.addView(tv,new LinearLayout.LayoutParams(0,38,1));
+            week.addView(tv, new LinearLayout.LayoutParams(0,dp(36),1));
         }
 
-        calendarCard.addView(week);
+        calendarCard.addView(week, weekParams);
 
         calendarGrid = new LinearLayout(this);
         calendarGrid.setOrientation(LinearLayout.VERTICAL);
         calendarCard.addView(calendarGrid);
 
         // Vista diária
-        dailyPanel = text("",23,0xFF24343C,true);
+        dailyPanel = text("",24,0xFF24343C,true);
         dailyPanel.setGravity(Gravity.CENTER);
-        dailyPanel.setPadding(12,30,12,30);
-        dailyPanel.setMinHeight(230);
-        dailyPanel.setBackground(bg(Color.WHITE,22));
+        dailyPanel.setPadding(dp(12),dp(35),dp(12),dp(35));
+        dailyPanel.setMinHeight(dp(260));
+        dailyPanel.setBackground(bg(Color.WHITE,18));
+
         root.addView(dailyPanel);
 
         dailyPanel.setOnClickListener(v -> showEdit(selected));
-
-        TextView hint = text(
-            "Toca num dia para alterar manualmente o turno. " +
-            "A alteração fica guardada neste telemóvel.",
-            12,0xFF52636D,false
-        );
-        hint.setPadding(4,16,4,16);
-        root.addView(hint);
-
-        TextView legendTitle = text(
-            "Legenda",15,0xFF173B50,true
-        );
-        root.addView(legendTitle);
-
-        legend = new LinearLayout(this);
-        legend.setOrientation(LinearLayout.VERTICAL);
-        legend.setPadding(0,6,0,0);
-        root.addView(legend);
 
         render();
     }
@@ -243,7 +246,6 @@ public class MainActivity extends Activity {
     }
 
     private void render() {
-
         Locale locale = new Locale("pt","PT");
 
         if (dailyMode) {
@@ -255,18 +257,17 @@ public class MainActivity extends Activity {
 
             toggleButton.setText("Ver calendário mensal");
 
-            selectedInfo.setText("Vista diária");
-
             calendarCard.setVisibility(View.GONE);
             dailyPanel.setVisibility(View.VISIBLE);
 
             String dayName = selected.getDayOfWeek()
                 .getDisplayName(TextStyle.FULL,locale);
 
-            String dateText = selected.getDayOfMonth() +
-                " de " +
-                selected.getMonth().getDisplayName(TextStyle.FULL,locale) +
-                " de " + selected.getYear();
+            String dateText =
+                selected.getDayOfMonth() + " de " +
+                selected.getMonth().getDisplayName(
+                    TextStyle.FULL,locale
+                ) + " de " + selected.getYear();
 
             dailyPanel.setText(
                 dayName.toUpperCase(locale) +
@@ -277,12 +278,9 @@ public class MainActivity extends Activity {
                 "\n\nToca para alterar o turno"
             );
 
-            dailyPanel.setBackground(
-                bg(shiftColor(selected),22)
-            );
+            dailyPanel.setBackground(bg(shiftColor(selected),18));
 
         } else {
-
             monthTitle.setText(
                 new java.text.SimpleDateFormat(
                     "MMMM yyyy",locale
@@ -291,23 +289,14 @@ public class MainActivity extends Activity {
 
             toggleButton.setText("Ver calendário diário");
 
-            selectedInfo.setText(
-                "Dia selecionado: " +
-                selected.toString() +
-                " — " + shiftName(selected)
-            );
-
             calendarCard.setVisibility(View.VISIBLE);
             dailyPanel.setVisibility(View.GONE);
 
             renderMonth();
         }
-
-        renderLegend();
     }
 
     private void renderMonth() {
-
         int year = shown.get(Calendar.YEAR);
         int month = shown.get(Calendar.MONTH);
 
@@ -319,135 +308,84 @@ public class MainActivity extends Activity {
         int count = first.lengthOfMonth();
         int cells = ((offset+count+6)/7)*7;
 
-        for (int r=0; r<cells/7; r++) {
-
+        for (int r=0;r<cells/7;r++) {
             LinearLayout row = new LinearLayout(this);
 
-            for (int c=0; c<7; c++) {
-
+            for (int c=0;c<7;c++) {
                 int n = r*7+c-offset;
 
                 FrameLayout cell = new FrameLayout(this);
 
                 LinearLayout.LayoutParams lp =
-                    new LinearLayout.LayoutParams(0,62,1);
+                    new LinearLayout.LayoutParams(0,dp(76),1);
+                lp.setMargins(dp(2),dp(3),dp(2),dp(3));
 
-                lp.setMargins(2,2,2,2);
                 row.addView(cell,lp);
 
                 if (n>=1 && n<=count) {
-
-                    LocalDate date =
-                        LocalDate.of(year,month+1,n);
+                    LocalDate date = LocalDate.of(year,month+1,n);
 
                     TextView tv = text(
-                        String.valueOf(n)+"\n"+shiftName(date),
-                        11,0xFF24343C,true
+                        n+"\n"+shiftName(date),
+                        12,0xFF24343C,true
                     );
 
                     tv.setGravity(Gravity.CENTER);
-                    tv.setBackground(
-                        bg(shiftColor(date),12)
-                    );
+                    tv.setBackground(bg(shiftColor(date),10));
 
                     if (date.equals(selected)) {
-                        GradientDrawable outline =
-                            bg(shiftColor(date),12);
-
-                        outline.setStroke(4,0xFF245A78);
+                        GradientDrawable outline = bg(shiftColor(date),10);
+                        outline.setStroke(dp(3),0xFF245A78);
                         tv.setBackground(outline);
                     }
 
-                    cell.addView(
-                        tv,
-                        new FrameLayout.LayoutParams(-1,-1)
-                    );
+                    cell.addView(tv, new FrameLayout.LayoutParams(-1,-1));
 
                     tv.setOnClickListener(v -> {
                         selected = date;
-                        updateShownMonth();
-                        showEdit(date);
-                        render();
-                    });
-                }
-            }
-
-            calendarGrid.addView(row);
-        }
-    }
-
-    private void renderLegend() {
-
-        legend.removeAllViews();
-
-        String[] names = {
-            "Dia","Tarde","Noite","Folga"
-        };
-
-        for (int i=0; i<names.length; i++) {
-
-            TextView t = text(
-                "   "+names[i],13,0xFF24343C,true
-            );
-
-            t.setPadding(8,6,8,6);
-            t.setBackground(
-                bg(labelColors[i],14)
-            );
-
-            LinearLayout.LayoutParams p =
-                new LinearLayout.LayoutParams(-2,-2);
-
-            p.setMargins(0,3,0,3);
-            legend.addView(t,p);
-        }
-    }
-
-    private void showEdit(LocalDate date) {
-
-        final String[] options = {
-            "Automático (ciclo)",
-            "Dia",
-            "Tarde",
-            "Noite",
-            "Folga"
-        };
-
-        int current = overrides.containsKey(date.toString())
-            ? overrides.get(date.toString()) : -1;
-
-        int checked = current<0 ? 0 :
-            (current<=1 ? 1 :
-            current==2 ? 2 :
-            current==3 ? 3 : 4);
-
-        new AlertDialog.Builder(this)
-            .setTitle("Alterar "+date.toString())
-            .setSingleChoiceItems(options,checked,(dialog,which)->{
-
-                if (which==0) {
-                    overrides.remove(date.toString());
-
-                    getPreferences(0).edit()
-                        .remove(date.toString()).apply();
-
-                } else {
-
-                    int idx = which==1 ? 0 :
-                        which==2 ? 2 :
-                        which==3 ? 3 : 4;
-
-                    overrides.put(date.toString(),idx);
-
-                    getPreferences(0).edit()
-                        .putInt(date.toString(),idx).apply();
-                }
-
-                dialog.dismiss();
-                render();
-
-            })
-            .setNegativeButton("Cancelar",null)
-            .show();
-    }
+Use o código com cuidado.
+updateShownMonth();
+showEdit(date);
+render();
+});
+}
+}
+calendarGrid.addView(row);
+}
+}
+private void showEdit(LocalDate date) {
+final String[] options = {
+"Automático (ciclo)",
+"Dia",
+"Tarde",
+"Noite",
+"Folga"
+};
+int current = overrides.containsKey(date.toString())
+? overrides.get(date.toString()) : -1;
+int checked = current<0 ? 0 :
+(current<=1 ? 1 :
+current==2 ? 2 :
+current==3 ? 3 : 4);
+new AlertDialog.Builder(this)
+.setTitle("Alterar "+date.toString())
+.setSingleChoiceItems(options,checked,(dialog,which)->{
+if (which==0) {
+overrides.remove(date.toString());
+getPreferences(0).edit()
+.remove(date.toString()).apply();
+} else {
+int idx = which==1 ? 0 :
+which==2 ? 2 :
+which==3 ? 3 : 4;
+overrides.put(date.toString(),idx);
+getPreferences(0).edit()
+.putInt(date.toString(),idx).apply();
+}
+dialog.dismiss();
+render();
+})
+.setNegativeButton("Cancelar",null)
+.show();
+}
 }
